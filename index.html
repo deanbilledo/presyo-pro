@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PresyoPro</title>
+  <meta name="description" content="Costing and pricing app for small food sellers">
+  <meta name="theme-color" content="#10b981">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f5f5f5;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      padding: 20px 0;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    .card h3 {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #10b981;
+      border-bottom: 2px solid #10b981;
+      padding-bottom: 8px;
+    }
+
+    .price-display {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #059669;
+      margin: 10px 0;
+    }
+
+    .btn {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: background 0.2s;
+      display: inline-block;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: #059669;
+    }
+
+    .btn-secondary {
+      background: #6b7280;
+    }
+
+    .btn-secondary:hover {
+      background: #4b5563;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #10b981;
+    }
+
+    .cost-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cost-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .cost-item.total {
+      font-weight: bold;
+      font-size: 1.1rem;
+      border-bottom: 2px solid #10b981;
+      border-top: 2px solid #10b981;
+      margin: 10px 0;
+    }
+
+    .status-good {
+      color: #059669;
+    }
+
+    .status-warning {
+      color: #d97706;
+    }
+
+    .status-bad {
+      color: #dc2626;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .close-btn {
+      float: right;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #6b7280;
+    }
+
+    .remove-btn {
+      background: #dc2626 !important;
+      color: white !important;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .remove-btn:hover {
+      background: #b91c1c !important;
+      transform: scale(1.1);
+    }
+
+    .remove-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>PresyoPro</h1>
+      <p>Your smart pricing companion for small food businesses</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="dashboard" id="dashboard">
+      <!-- Dashboard cards will be populated by JavaScript -->
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+      <button class="btn" onclick="showAddProductModal()">Add New Product</button>
+      <button class="btn btn-secondary" onclick="showOpexModal()">Manage OPEX</button>
+      <button class="btn" style="background: #dc2626;" onclick="clearAllData()">Clear All Data</button>
+      <button class="btn" style="background: #7c3aed;" onclick="toggleDebugPanel()">Debug Panel</button>
+    </div>
+
+    <div id="debugPanel" style="display: none; margin-top: 20px; padding: 20px; background: #f3f4f6; border-radius: 8px;">
+      <h3>Debug Panel</h3>
+      <button class="btn btn-secondary" onclick="testRemoveButtons()">Test Remove Buttons</button>
+      <button class="btn btn-secondary" onclick="console.log('Products:', storage.getProducts())">Log Products</button>
+      <button class="btn btn-secondary" onclick="console.log('OPEX:', storage.getOpex())">Log OPEX</button>
+      <button class="btn btn-secondary" onclick="console.log('Settings:', storage.getSettings())">Log Settings</button>
+      <div id="debugOutput" style="margin-top: 10px; padding: 10px; background: white; border-radius: 4px; font-family: monospace; font-size: 12px;"></div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="productModal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('productModal')">&times;</span>
+      <h3>Add New Product</h3>
+      <form id="productForm">
+        <div class="form-group">
+          <label for="productName">Product Name</label>
+          <input type="text" id="productName" required>
+        </div>
+
+        <div class="form-group">
+          <label for="targetMargin">Target Margin (%)</label>
+          <input type="number" id="targetMargin" value="55" min="0" max="200">
+        </div>
+
+        <div class="form-group">
+          <label for="vatExempt">
+            <input type="checkbox" id="vatExempt"> VAT Exempt (12% VAT excluded)
+          </label>
+        </div>
+
+        <h4>Ingredients</h4>
+        <div id="ingredientsList">
+          <!-- Ingredients will be added here -->
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addIngredient()">Add Ingredient</button>
+
+        <h4>Packaging</h4>
+        <div id="packagingList">
+          <!-- Packaging will be added here -->
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addPackaging()">Add Packaging</button>
+
+        <div class="form-group">
+          <label for="laborCost">Labor Cost (₱)</label>
+          <input type="number" id="laborCost" step="0.01" min="0">
+        </div>
+
+        <div class="form-group">
+          <label for="overheadCost">Overhead Cost (₱)</label>
+          <input type="number" id="overheadCost" step="0.01" min="0">
+        </div>
+
+        <button type="submit" class="btn">Calculate Price</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="opexModal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('opexModal')">&times;</span>
+      <h3>Monthly Operating Expenses (OPEX)</h3>
+      <div id="opexList">
+        <!-- OPEX items will be added here -->
+      </div>
+      <button type="button" class="btn btn-secondary" onclick="addOpexItem()">Add Expense</button>
+      <div style="margin-top: 20px;">
+        <button type="button" class="btn" onclick="saveOpex()">Save OPEX</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PresyoPro - Vanilla JavaScript Implementation
+
+    // Data storage using localStorage
+    class Storage {
+      getProducts() {
+        return JSON.parse(localStorage.getItem('presyo_products') || '[]');
+      }
+
+      saveProduct(product) {
+        const products = this.getProducts();
+        const index = products.findIndex(p => p.id === product.id);
+        if (index >= 0) {
+          products[index] = product;
+        } else {
+          product.id = Date.now().toString();
+          products.push(product);
+        }
+        localStorage.setItem('presyo_products', JSON.stringify(products));
+        return product;
+      }
+
+      deleteProduct(id) {
+        const products = this.getProducts().filter(p => p.id !== id);
+        localStorage.setItem('presyo_products', JSON.stringify(products));
+      }
+
+      getOpex() {
+        return JSON.parse(localStorage.getItem('presyo_opex') || '[]');
+      }
+
+      saveOpex(opex) {
+        localStorage.setItem('presyo_opex', JSON.stringify(opex));
+      }
+
+      getSettings() {
+        return {
+          vatPercent: 12,
+          targetMargin: 55,
+          currency: 'PHP',
+          rounding: 5,
+          ...JSON.parse(localStorage.getItem('presyo_settings') || '{}')
+        };
+      }
+    }
+
+    // Calculator class
+    class Calculator {
+      calculateProduct(product, settings) {
+        const { ingredients = [], packaging = [], labor = 0, overhead = 0, targetMargin = 55, vatPercent = 12, isVatExempt = false } = product;
+
+        // Calculate costs
+        const ingredientCost = ingredients.reduce((sum, ing) => sum + (parseFloat(ing.qtyUsed || 0) * parseFloat(ing.unitCost || 0)), 0);
+        const packagingCost = packaging.reduce((sum, pkg) => sum + parseFloat(pkg.cost || 0), 0);
+        const totalCost = ingredientCost + packagingCost + parseFloat(labor || 0) + parseFloat(overhead || 0);
+
+        // If no costs, return zero values
+        if (totalCost <= 0) {
+          return {
+            totalCost: 0,
+            ingredientCost: 0,
+            packagingCost: 0,
+            labor: 0,
+            overhead: 0,
+            suggestedPrice: 0,
+            profit: 0,
+            margin: 0
+          };
+        }
+
+        // Calculate suggested price
+        const marginMultiplier = 1 + (targetMargin / 100);
+        let suggestedPrice = totalCost * marginMultiplier;
+
+        // Apply VAT if not exempt
+        if (!isVatExempt) {
+          suggestedPrice = suggestedPrice * (1 + vatPercent / 100);
+        }
+
+        // Round to nearest 5 pesos
+        const rounding = settings?.rounding || 5;
+        suggestedPrice = Math.round(suggestedPrice / rounding) * rounding;
+
+        return {
+          totalCost,
+          ingredientCost,
+          packagingCost,
+          labor: parseFloat(labor || 0),
+          overhead: parseFloat(overhead || 0),
+          suggestedPrice,
+          profit: suggestedPrice - totalCost,
+          margin: ((suggestedPrice - totalCost) / suggestedPrice) * 100
+        };
+      }
+
+      calculateBreakEven(opex, products) {
+        const totalOpex = opex.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
+        const totalContribution = products.reduce((sum, product) => {
+          const calc = this.calculateProduct(product);
+          return sum + (calc.suggestedPrice - calc.totalCost);
+        }, 0);
+
+        return {
+          totalOpex,
+          breakEvenUnits: totalContribution > 0 ? Math.ceil(totalOpex / totalContribution) : 0,
+          status: totalOpex === 0 ? 'no-expenses' : (totalContribution >= totalOpex ? 'surplus' : 'deficit')
+        };
+      }
+    }
+
+    // Dashboard renderer
+    class Dashboard {
+      constructor(storage, calculator) {
+        this.storage = storage;
+        this.calculator = calculator;
+        this.container = document.getElementById('dashboard');
+      }
+
+      render() {
+        if (!this.container) {
+          console.error('Dashboard container not found');
+          return;
+        }
+
+        const products = this.storage.getProducts();
+        const settings = this.storage.getSettings();
+        const opex = this.storage.getOpex();
+
+        this.container.innerHTML = `
+          ${this.renderPriceCard(products, settings)}
+          ${this.renderCostBreakdownCard(products)}
+          ${this.renderProfitCard(products)}
+          ${this.renderOpexCard(opex, products)}
+          ${this.renderTopCostDrivers(products)}
+        `;
+      }
+
+      renderPriceCard(products, settings) {
+        if (products.length === 0) {
+          return `
+            <div class="card">
+              <h3>Suggested Price</h3>
+              <p style="color: #6b7280; margin: 20px 0;">No products yet. Add your first product to see pricing suggestions.</p>
+              <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="showAddProductModal()">Get Started</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const latestProduct = products[products.length - 1];
+        const calc = this.calculator.calculateProduct(latestProduct, settings);
+
+        return `
+          <div class="card">
+            <h3>Suggested Price</h3>
+            <div class="price-display">₱${calc.suggestedPrice.toFixed(2)}</div>
+            <p style="color: #6b7280;">For ${latestProduct.name}</p>
+            <p style="margin-top: 10px; font-size: 0.9rem;">
+              Target margin: ${latestProduct.targetMargin || settings.targetMargin}%
+              ${latestProduct.isVatExempt ? '(VAT exempt)' : '(incl. 12% VAT)'}
+            </p>
+          </div>
+        `;
+      }
+
+      renderCostBreakdownCard(products) {
+        if (products.length === 0) return '';
+
+        const latestProduct = products[products.length - 1];
+        const calc = this.calculator.calculateProduct(latestProduct);
+
+        return `
+          <div class="card">
+            <h3>Cost Breakdown</h3>
+            <div class="cost-breakdown">
+              <div class="cost-item">
+                <span>Ingredients:</span>
+                <span>₱${calc.ingredientCost.toFixed(2)}</span>
+              </div>
+              <div class="cost-item">
+                <span>Packaging:</span>
+                <span>₱${calc.packagingCost.toFixed(2)}</span>
+              </div>
+              <div class="cost-item">
+                <span>Labor:</span>
+                <span>₱${calc.labor.toFixed(2)}</span>
+              </div>
+              <div class="cost-item">
+                <span>Overhead:</span>
+                <span>₱${calc.overhead.toFixed(2)}</span>
+              </div>
+              <div class="cost-item total">
+                <span>Total Cost:</span>
+                <span>₱${calc.totalCost.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      renderProfitCard(products) {
+        if (products.length === 0) return '';
+
+        const latestProduct = products[products.length - 1];
+        const calc = this.calculator.calculateProduct(latestProduct);
+
+        return `
+          <div class="card">
+            <h3>Profit per Unit</h3>
+            <div class="price-display" style="color: #2563eb;">₱${calc.profit.toFixed(2)}</div>
+            <p style="color: #6b7280;">${calc.margin.toFixed(1)}% margin</p>
+          </div>
+        `;
+      }
+
+      renderOpexCard(opex, products) {
+        const breakEven = this.calculator.calculateBreakEven(opex, products);
+        let statusClass = 'status-warning';
+        let statusText = '⚠️ Need ' + breakEven.breakEvenUnits + ' more units to break even';
+
+        if (breakEven.status === 'surplus') {
+          statusClass = 'status-good';
+          statusText = '✅ Expenses covered';
+        } else if (breakEven.status === 'no-expenses') {
+          statusClass = 'status-good';
+          statusText = '✅ No monthly expenses set';
+        }
+
+        return `
+          <div class="card">
+            <h3>OPEX Status</h3>
+            <p style="font-size: 1.2rem; margin: 10px 0;">Monthly OPEX: ₱${breakEven.totalOpex.toFixed(2)}</p>
+            <p class="${statusClass}">
+              ${statusText}
+            </p>
+          </div>
+        `;
+      }
+
+      renderTopCostDrivers(products) {
+        if (products.length === 0) return '';
+
+        return `
+          <div class="card">
+            <h3>Top Cost Drivers</h3>
+            <p style="color: #6b7280;">Cost analysis will be shown here as you add more products.</p>
+          </div>
+        `;
+      }
+    }
+
+    // Global variables
+    const storage = new Storage();
+    const calculator = new Calculator();
+    const dashboard = new Dashboard(storage, calculator);
+
+    // Initialize app
+    function initApp() {
+      try {
+        dashboard.render();
+        registerServiceWorker();
+      } catch (error) {
+        console.error('Error initializing app:', error);
+      }
+    }
+
+    // Modal functions
+    function showAddProductModal() {
+      const modal = document.getElementById('productModal');
+      const form = document.getElementById('productForm');
+      const ingredientsList = document.getElementById('ingredientsList');
+      const packagingList = document.getElementById('packagingList');
+
+      if (!modal || !form || !ingredientsList || !packagingList) {
+        alert('Error: Form elements not found');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+      form.reset();
+      ingredientsList.innerHTML = '';
+      packagingList.innerHTML = '';
+      addIngredient(); // Add one ingredient by default
+    }
+
+    function showOpexModal() {
+      const modal = document.getElementById('opexModal');
+      if (!modal) {
+        alert('Error: OPEX modal not found');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+      loadOpexItems();
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // Ingredient functions
+    function addIngredient() {
+      const container = document.getElementById('ingredientsList');
+      if (!container) return;
+
+      const index = container.children.length;
+      const ingredientHtml = `
+        <div class="form-group" style="display: flex; gap: 10px; align-items: end;">
+          <div style="flex: 2;">
+            <label>Ingredient Name</label>
+            <input type="text" name="ingredientName_${index}" required>
+          </div>
+          <div style="flex: 1;">
+            <label>Qty Used</label>
+            <input type="number" name="ingredientQty_${index}" step="0.01" min="0" required>
+          </div>
+          <div style="flex: 1;">
+            <label>Unit Cost (₱)</label>
+            <input type="number" name="ingredientCost_${index}" step="0.01" min="0" required>
+          </div>
+          <button type="button" class="btn remove-btn" onclick="removeIngredient(this)" style="margin-bottom: 0; padding: 8px 12px; min-width: 40px; font-size: 18px; line-height: 1;">×</button>
+        </div>
+      `;
+      container.insertAdjacentHTML('beforeend', ingredientHtml);
+    }
+
+    function removeIngredient(button) {
+      console.log('removeIngredient called', button);
+      if (button && button.parentElement) {
+        console.log('Removing ingredient element');
+        button.parentElement.remove();
+      } else {
+        console.error('Cannot remove ingredient: button or parentElement is null');
+      }
+    }
+
+    // Packaging functions
+    function addPackaging() {
+      const container = document.getElementById('packagingList');
+      if (!container) {
+        console.error('Packaging container not found');
+        return;
+      }
+
+      const index = container.children.length;
+      const packagingHtml = `
+        <div class="form-group" style="display: flex; gap: 10px; align-items: end;">
+          <div style="flex: 2;">
+            <label>Packaging Name</label>
+            <input type="text" name="packagingName_${index}" required>
+          </div>
+          <div style="flex: 1;">
+            <label>Cost (₱)</label>
+            <input type="number" name="packagingCost_${index}" step="0.01" min="0" required>
+          </div>
+          <button type="button" class="btn remove-btn" onclick="removePackaging(this)" style="margin-bottom: 0; padding: 8px 12px; min-width: 40px; font-size: 18px; line-height: 1;">×</button>
+        </div>
+      `;
+      container.insertAdjacentHTML('beforeend', packagingHtml);
+    }
+
+    function removePackaging(button) {
+      console.log('removePackaging called', button);
+      if (button && button.parentElement) {
+        console.log('Removing packaging element');
+        button.parentElement.remove();
+      } else {
+        console.error('Cannot remove packaging: button or parentElement is null');
+      }
+    }
+
+    // OPEX functions
+    function addOpexItem() {
+      const container = document.getElementById('opexList');
+      if (!container) return;
+
+      const index = container.children.length;
+      const opexHtml = `
+        <div class="form-group" style="display: flex; gap: 10px; align-items: end;">
+          <div style="flex: 2;">
+            <label>Expense Name</label>
+            <input type="text" name="opexName_${index}" required>
+          </div>
+          <div style="flex: 1;">
+            <label>Monthly Amount (₱)</label>
+            <input type="number" name="opexAmount_${index}" step="0.01" min="0" required>
+          </div>
+          <button type="button" class="btn remove-btn" onclick="removeOpexItem(this)" style="margin-bottom: 0; padding: 8px 12px; min-width: 40px; font-size: 18px; line-height: 1;">×</button>
+        </div>
+      `;
+      container.insertAdjacentHTML('beforeend', opexHtml);
+    }
+
+    function removeOpexItem(button) {
+      console.log('removeOpexItem called', button);
+      if (button && button.parentElement) {
+        console.log('Removing OPEX element');
+        button.parentElement.remove();
+      } else {
+        console.error('Cannot remove OPEX item: button or parentElement is null');
+      }
+    }
+
+    function loadOpexItems() {
+      const container = document.getElementById('opexList');
+      const opex = storage.getOpex();
+      container.innerHTML = '';
+
+      opex.forEach((item, index) => {
+        const opexHtml = `
+          <div class="form-group" style="display: flex; gap: 10px; align-items: end;">
+            <div style="flex: 2;">
+              <label>Expense Name</label>
+              <input type="text" name="opexName_${index}" value="${item.name}" required>
+            </div>
+            <div style="flex: 1;">
+              <label>Monthly Amount (₱)</label>
+              <input type="number" name="opexAmount_${index}" step="0.01" min="0" value="${item.amount}" required>
+            </div>
+            <button type="button" class="btn remove-btn" onclick="removeOpexItem(this)" style="margin-bottom: 0; padding: 8px 12px; min-width: 40px; font-size: 18px; line-height: 1;">×</button>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', opexHtml);
+      });
+
+      if (opex.length === 0) {
+        addOpexItem(); // Add one empty item if none exist
+      }
+    }
+
+    function saveOpex() {
+      try {
+        const container = document.getElementById('opexList');
+        if (!container) {
+          alert('Error: OPEX form not found');
+          return;
+        }
+
+        const inputs = container.querySelectorAll('input');
+        const opex = [];
+
+        for (let i = 0; i < inputs.length; i += 2) {
+          const name = inputs[i].value.trim();
+          const amount = parseFloat(inputs[i + 1].value);
+
+          if (name && !isNaN(amount) && amount > 0) {
+            opex.push({ name, amount });
+          }
+        }
+
+        storage.saveOpex(opex);
+        dashboard.render();
+        closeModal('opexModal');
+        alert('OPEX saved successfully!');
+      } catch (error) {
+        console.error('Error saving OPEX:', error);
+        alert('Error saving OPEX. Please try again.');
+      }
+    }
+
+    // Form submission
+    document.getElementById('productForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      try {
+        const productName = document.getElementById('productName').value.trim();
+        if (!productName) {
+          alert('Please enter a product name');
+          return;
+        }
+
+        const product = {
+          name: productName,
+          targetMargin: parseFloat(document.getElementById('targetMargin').value) || 55,
+          isVatExempt: document.getElementById('vatExempt').checked,
+          labor: parseFloat(document.getElementById('laborCost').value) || 0,
+          overhead: parseFloat(document.getElementById('overheadCost').value) || 0,
+          ingredients: [],
+          packaging: []
+        };
+
+        // Collect ingredients
+        const ingredientInputs = document.querySelectorAll('#ingredientsList input');
+        for (let i = 0; i < ingredientInputs.length; i += 3) {
+          const name = ingredientInputs[i].value.trim();
+          const qty = parseFloat(ingredientInputs[i + 1].value);
+          const cost = parseFloat(ingredientInputs[i + 2].value);
+
+          if (name && !isNaN(qty) && !isNaN(cost) && qty > 0 && cost > 0) {
+            product.ingredients.push({ name, qtyUsed: qty, unitCost: cost });
+          }
+        }
+
+        if (product.ingredients.length === 0) {
+          alert('Please add at least one ingredient');
+          return;
+        }
+
+        // Collect packaging
+        const packagingInputs = document.querySelectorAll('#packagingList input');
+        for (let i = 0; i < packagingInputs.length; i += 2) {
+          const name = packagingInputs[i].value.trim();
+          const cost = parseFloat(packagingInputs[i + 1].value);
+
+          if (name && !isNaN(cost) && cost > 0) {
+            product.packaging.push({ name, cost });
+          }
+        }
+
+        // Save product
+        storage.saveProduct(product);
+        dashboard.render();
+        closeModal('productModal');
+
+        // Show calculation result
+        const calc = calculator.calculateProduct(product, storage.getSettings());
+        alert(`Product "${productName}" saved!\nSuggested price: ₱${calc.suggestedPrice.toFixed(2)}\nProfit per unit: ₱${calc.profit.toFixed(2)} (${calc.margin.toFixed(1)}% margin)`);
+      } catch (error) {
+        console.error('Error saving product:', error);
+        alert('Error saving product. Please try again.');
+      }
+    });
+
+    // PWA functions
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(registration => {
+            console.log('ServiceWorker registered successfully');
+          })
+          .catch(error => {
+            console.log('ServiceWorker registration failed:', error);
+          });
+      }
+    }
+
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', initApp);
+
+    // Close modals when clicking outside
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('modal')) {
+        e.target.classList.add('hidden');
+      }
+    });
+
+    // Clear all data function
+    function clearAllData() {
+      if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+        localStorage.removeItem('presyo_products');
+        localStorage.removeItem('presyo_opex');
+        localStorage.removeItem('presyo_settings');
+        dashboard.render();
+        alert('All data cleared successfully!');
+      }
+    }
+
+    // Debug functions
+    function toggleDebugPanel() {
+      const panel = document.getElementById('debugPanel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function testRemoveButtons() {
+      const debugOutput = document.getElementById('debugOutput');
+      debugOutput.innerHTML = '';
+
+      // Test ingredient removal
+      const ingredientsList = document.getElementById('ingredientsList');
+      if (ingredientsList && ingredientsList.children.length > 0) {
+        debugOutput.innerHTML += '✓ Ingredients list found with ' + ingredientsList.children.length + ' items<br>';
+      } else {
+        debugOutput.innerHTML += '✗ No ingredients found<br>';
+      }
+
+      // Test packaging removal
+      const packagingList = document.getElementById('packagingList');
+      if (packagingList && packagingList.children.length > 0) {
+        debugOutput.innerHTML += '✓ Packaging list found with ' + packagingList.children.length + ' items<br>';
+      } else {
+        debugOutput.innerHTML += '✗ No packaging found<br>';
+      }
+
+      // Test OPEX removal
+      const opexList = document.getElementById('opexList');
+      if (opexList && opexList.children.length > 0) {
+        debugOutput.innerHTML += '✓ OPEX list found with ' + opexList.children.length + ' items<br>';
+      } else {
+        debugOutput.innerHTML += '✗ No OPEX items found<br>';
+      }
+
+      debugOutput.innerHTML += '<br>Check browser console for detailed logs when clicking remove buttons.';
+    }
+  </script>
+</body>
+</html>
